@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KSEB Bulk Bill Downloader</title>
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>KSEB Bulk Bill Downloader</h1>
+    <p class="mode">Mode: <strong>{{ kseb_mode | upper }}</strong></p>
+    <p class="sub">Upload one CSV, process all consumers, and download one ZIP of successful bills.</p>
+
+    <section class="card">
+      <h2>Step 1 - Upload Consumer CSV</h2>
+      <input id="csvFile" type="file" accept=".csv,text/csv" />
+      <button id="validateBtn" type="button">Upload and Validate</button>
+
+      <div id="validationSummary" class="summary hidden"></div>
+
+      <div id="issues" class="issues hidden">
+        <h3>Validation Issues</h3>
+        <ul id="issuesList"></ul>
+      </div>
+
+      <button id="startBtn" type="button" class="hidden">Start Processing</button>
+    </section>
+
+    <section class="card hidden" id="processingCard">
+      <h2>Step 2 - Processing</h2>
+      <div class="progress-wrap">
+        <progress id="progressBar" value="0" max="100"></progress>
+        <span id="progressText">0 / 0</span>
+      </div>
+      <ul id="resultFeed" class="feed"></ul>
+    </section>
+
+    <section class="card hidden" id="finalCard">
+      <h2>Processing Complete</h2>
+      <div id="finalSummary" class="summary"></div>
+      <div class="actions">
+        <a id="zipLink" class="btn primary hidden" href="#">Download All Bills ZIP</a>
+        <a id="reportLink" class="btn hidden" href="#">Download Processing Report</a>
+      </div>
+      <p id="noZipNotice" class="notice hidden">No successful bills were retrieved, so ZIP was not generated.</p>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

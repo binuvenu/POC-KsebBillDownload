@@ -1,0 +1,16 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run FastAPI Dev Server",
+			"type": "shell",
+			"command": "bash",
+			"args": [
+				"-lc",
+				"source .venv/bin/activate && uvicorn app.main:app --reload"
+			],
+			"isBackground": true,
+			"group": "build"
+		}
+	]
+}

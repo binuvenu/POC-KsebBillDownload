@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: kseb-bulk-bill
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: KSEB_MODE
+        value: live
+      - key: KSEB_BILLVIEW_URL
+        value: https://old.kseb.in/billview/index.php
+      - key: KSEB_REFERER_URL
+        value: https://old.kseb.in/billview/index.php
+      - key: KSEB_TLS_VERIFY
+        value: false
+      - key: REQUEST_DELAY_SECONDS
+        value: 1.5
+      - key: RETRY_COUNT
+        value: 2
+      - key: RETRY_BASE_DELAY_SECONDS
+        value: 2.0
+      - key: MAX_ROWS
+        value: 120
