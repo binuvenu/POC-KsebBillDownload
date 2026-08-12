@@ -4,12 +4,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from typing import Optional
 
 from app.config import settings
 from app.models.job_models import JobState
 from app.services.batch_service import BatchService
-from app.services.csv_service import parse_csv_bytes
+from app.services.csv_service import parse_csv_bytes, parse_csv_text
 from app.services.job_runtime import job_store
 from app.services.kseb_client import KSEBClient
 from app.services.report_service import write_report
@@ -103,22 +104,34 @@ def jobs_health() -> dict:
 
 
 @router.post("/upload")
-async def upload_csv(file: UploadFile = File(...)) -> dict:
-    filename = (file.filename or "").strip()
-    if not filename.lower().endswith(".csv"):
-        raise HTTPException(status_code=400, detail="Only .csv files are allowed")
-
-    content = await file.read()
-    max_size_bytes = settings.max_upload_size_mb * 1024 * 1024
-    if len(content) > max_size_bytes:
-        raise HTTPException(status_code=400, detail=f"File exceeds {settings.max_upload_size_mb} MB limit")
-
-    rows, parse_errors = parse_csv_bytes(content)
-    if not rows and parse_errors:
-        raise HTTPException(status_code=400, detail={"errors": parse_errors})
+async def upload_csv(
+    file: Optional[UploadFile] = File(None),
+    csv_text: Optional[str] = Form(None),
+) -> dict:
+    # Accept either a file upload or pasted text, not both
+    if file and file.filename:
+        filename = (file.filename or "").strip()
+        if not filename.lower().endswith(".csv"):
+            raise HTTPException(status_code=400, detail="Only .csv files are allowed")
+        content = await file.read()
+        max_size_bytes = settings.max_upload_size_mb * 1024 * 1024
+        if len(content) > max_size_bytes:
+            raise HTTPException(status_code=400, detail=f"File exceeds {settings.max_upload_size_mb} MB limit")
+        rows, parse_errors = parse_csv_bytes(content)
+        raw_bytes = content
+    elif csv_text and csv_text.strip():
+        if len(csv_text.encode()) > settings.max_upload_size_mb * 1024 * 1024:
+            raise HTTPException(status_code=400, detail=f"Text exceeds {settings.max_upload_size_mb} MB limit")
+        rows, parse_errors = parse_csv_text(csv_text)
+        raw_bytes = csv_text.encode("utf-8")
+    else:
+        raise HTTPException(status_code=400, detail="Provide either a CSV file or paste CSV text")
 
     if len(rows) > settings.max_rows:
         raise HTTPException(status_code=400, detail=f"CSV exceeds max rows limit ({settings.max_rows})")
+
+    if not rows and parse_errors:
+        raise HTTPException(status_code=400, detail={"errors": parse_errors})
 
     valid_rows, invalid_rows = validate_rows(rows)
 
@@ -126,7 +139,7 @@ async def upload_csv(file: UploadFile = File(...)) -> dict:
     token = secrets.token_urlsafe(24)
     job_dir, bills_dir, input_csv_path, report_path, zip_path = _build_job_paths(job_id)
     bills_dir.mkdir(parents=True, exist_ok=True)
-    input_csv_path.write_bytes(content)
+    input_csv_path.write_bytes(raw_bytes)
 
     job = JobState(
         job_id=job_id,

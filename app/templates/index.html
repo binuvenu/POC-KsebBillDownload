@@ -13,9 +13,29 @@
     <p class="sub">Upload one CSV, process all consumers, and download one ZIP of successful bills.</p>
 
     <section class="card">
-      <h2>Step 1 - Upload Consumer CSV</h2>
-      <input id="csvFile" type="file" accept=".csv,text/csv" />
-      <button id="validateBtn" type="button">Upload and Validate</button>
+      <h2>Step 1 - Consumer CSV Input</h2>
+
+      <div class="tabs">
+        <button class="tab active" id="tabFile" type="button">Upload File</button>
+        <button class="tab" id="tabText" type="button">Paste Text</button>
+      </div>
+
+      <div id="panelFile" class="tab-panel">
+        <input id="csvFile" type="file" accept=".csv,text/csv" />
+        <p class="hint">Select a <code>.csv</code> file. Header row is optional — columns must be in order: <strong>Name, MobileNumber, ConsumerNumber</strong></p>
+      </div>
+
+      <div id="panelText" class="tab-panel hidden">
+        <textarea id="csvText" rows="8" placeholder="Paste CSV rows here, one per line.
+Header row is optional. Column order: Name, MobileNumber, ConsumerNumber
+
+Example:
+John Doe,9876543210,1234567890123
+Jane Smith,9123456789,9876543210456"></textarea>
+        <p class="hint">Header row optional. Column order must be: <strong>Name, MobileNumber, ConsumerNumber</strong></p>
+      </div>
+
+      <button id="validateBtn" type="button">Validate</button>
 
       <div id="validationSummary" class="summary hidden"></div>
 

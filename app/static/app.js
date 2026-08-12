@@ -1,6 +1,12 @@
 const csvFile = document.getElementById('csvFile');
+const csvText = document.getElementById('csvText');
 const validateBtn = document.getElementById('validateBtn');
 const startBtn = document.getElementById('startBtn');
+
+const tabFile = document.getElementById('tabFile');
+const tabText = document.getElementById('tabText');
+const panelFile = document.getElementById('panelFile');
+const panelText = document.getElementById('panelText');
 
 const validationSummary = document.getElementById('validationSummary');
 const issues = document.getElementById('issues');
@@ -19,14 +25,27 @@ const noZipNotice = document.getElementById('noZipNotice');
 
 let currentJobId = '';
 let pollTimer = null;
+let activeTab = 'file';
 
-function show(el) {
-  el.classList.remove('hidden');
-}
+function show(el) { el.classList.remove('hidden'); }
+function hide(el) { el.classList.add('hidden'); }
 
-function hide(el) {
-  el.classList.add('hidden');
-}
+tabFile.addEventListener('click', () => {
+  activeTab = 'file';
+  tabFile.classList.add('active');
+  tabText.classList.remove('active');
+  show(panelFile);
+  hide(panelText);
+});
+
+tabText.addEventListener('click', () => {
+  activeTab = 'text';
+  tabText.classList.add('active');
+  tabFile.classList.remove('active');
+  hide(panelFile);
+  show(panelText);
+});
+
 
 function renderValidation(job) {
   validationSummary.innerHTML = `
@@ -127,14 +146,17 @@ async function pollStatus() {
 }
 
 validateBtn?.addEventListener('click', async () => {
-  const file = csvFile.files?.[0];
-  if (!file) {
-    alert('Please choose a CSV file first.');
-    return;
-  }
-
   const form = new FormData();
-  form.append('file', file);
+
+  if (activeTab === 'file') {
+    const file = csvFile.files?.[0];
+    if (!file) { alert('Please choose a CSV file first.'); return; }
+    form.append('file', file);
+  } else {
+    const text = csvText.value.trim();
+    if (!text) { alert('Please paste CSV data first.'); return; }
+    form.append('csv_text', text);
+  }
 
   validateBtn.disabled = true;
   validateBtn.textContent = 'Validating...';
@@ -146,7 +168,6 @@ validateBtn?.addEventListener('click', async () => {
       const msg = data?.detail?.errors?.join('; ') || data?.detail || 'Upload failed';
       throw new Error(msg);
     }
-
     currentJobId = data.jobId;
     renderValidation(data);
     hide(processingCard);
@@ -155,7 +176,7 @@ validateBtn?.addEventListener('click', async () => {
     alert(error.message || 'Validation failed');
   } finally {
     validateBtn.disabled = false;
-    validateBtn.textContent = 'Upload and Validate';
+    validateBtn.textContent = 'Validate';
   }
 });
 
